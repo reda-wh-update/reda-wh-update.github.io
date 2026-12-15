@@ -263,8 +263,15 @@ var ENV = "TEST";
     if (p.length !== 2 || !p[0] || !p[1]) return '—';
     var n = new Date(), months = (n.getFullYear() - (+p[1])) * 12 + (n.getMonth() + 1 - (+p[0]));
     if (months < 0) return '—';
-    var y = Math.floor(months / 12), m = months % 12;
-    return (y ? y + ' ' + t('yrs') : '') + (y && m ? ' ' + t('and') + ' ' : '') + (m || !y ? m + ' ' + t('mos') : '');
+    var y = Math.floor(months / 12), m = months % 12, isAr = S.lang === 'ar';
+    if (!y && !m) return isAr ? 'أقل من شهر' : 'less than a month';
+    var ar = function (n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + few : n + ' ' + many; };
+    var en = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+    var Y = isAr ? ar(y, 'سنة واحدة', 'سنتان', 'سنوات', 'سنة') : en(y, 'year');
+    var M = isAr ? ar(m, 'شهر واحد', 'شهران', 'أشهر', 'شهرًا') : en(m, 'month');
+    if (!y) return M;
+    if (!m) return Y;
+    return Y + (isAr ? ' و' : ' and ') + M;
   }
 
   /* ---------------- الشاشات ---------------- */
@@ -342,8 +349,8 @@ var ENV = "TEST";
       var rows = [
         ['birth', f.birth_date + ' (' + (f.birth_calendar === 'هجري' ? t('hijri') : t('greg')) + ')'],
         ['mobile', f.mobile], ['email_personal', f.no_email ? t('no_email') : f.email_personal],
-        ['join_company', f.join_company], ['city', f.city === 'أخرى' ? f.city_other : lab(L.city, f.city)], ['district', f.district],
-        ['shirt', f.shirt], ['shoes_eu', f.shoes_eu], ['emergency_name', f.emergency_name + ' — ' + f.emergency_mobile]
+        ['join_company', f.join_company], ['city', f.city === 'أخرى' ? f.city_other : lab(L.city, f.city)], ['district', f.district], ['national_address', f.national_address],
+        ['shirt', f.shirt], ['pants', f.pants], ['shoes_eu', f.shoes_eu], ['emergency_name', f.emergency_name + ' — ' + f.emergency_mobile]
       ];
       return '<h2>' + t('n_title') + '</h2>' +
         fieldWrap('note', t('note'), '<textarea id="i_note" data-k="note" maxlength="1000">' + esc(f.note || '') + '</textarea>', true) +
