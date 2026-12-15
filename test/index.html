@@ -113,7 +113,7 @@ var ENV = "TEST";
       z_title: 'مقاسات الزي ومعدات السلامة', shirt: 'مقاس القميص أو التيشيرت', pants: 'مقاس البنطلون (الخصر)',
       shoes_eu: 'مقاس حذاء السلامة (EU)', gloves: 'مقاس القفازات', size_other: 'اكتب المقاس', unsure: 'غير متأكد', other_size: 'مقاس آخر', na: 'لا ينطبق', noneed: 'لا أحتاج',
       m_title: 'جهة الاتصال في الطوارئ', emergency_name: 'اسم الشخص', emergency_mobile: 'رقم جواله', emergency_relation: 'صلة القرابة', e_same: 'رقم الطوارئ يجب أن يختلف عن رقمك',
-      d_title: 'المستندات', d_text: 'كل المستندات اختيارية. الصيغ: PDF أو صورة، وحتى 5 ميجابايت.', d_req: 'مطلوب', d_opt: 'اختياري', d_have: 'محفوظ لدينا',
+      d_title: 'المستندات', d_text: 'كل المستندات اختيارية. الصيغ: PDF أو صورة، وحتى 5 ميجابايت.', d_req: 'مطلوب', d_opt: 'اختياري', d_have: 'محفوظ لدينا', of_hint: 'المسجّل لدينا: {v} — اتركه فارغًا إن لم يتغيّر', of_title: 'بياناتك المسجّلة لدينا', of_note: 'أرقام التواصل والعنوان وتاريخ الميلاد تظهر مخفية جزئيًا لحمايتك.', of_kept: 'بدون تغيير',
       d_pick: 'اختيار ملف أو تصوير', d_replace: 'استبدال', d_up: 'جارٍ الرفع…', d_done: 'تم الرفع', d_err_big: 'الملف أكبر من 5 ميجابايت', d_err_type: 'الصيغة غير مدعومة. استخدم PDF أو صورة',
       d_missing: 'الهوية الوطنية مطلوبة. ارفع صورتها أو ملف PDF للمتابعة.',
       n_title: 'ملاحظاتك والمراجعة', note: 'هل لديك ملاحظات أو اقتراحات لإدارة المستودعات؟', note_anon: 'أرسل الملاحظة دون ذكر اسمي',
@@ -150,7 +150,7 @@ var ENV = "TEST";
       z_title: 'Uniform and safety sizes', shirt: 'Shirt or T-shirt size', pants: 'Trousers size (waist)',
       shoes_eu: 'Safety shoe size (EU)', gloves: 'Glove size', size_other: 'Write the size', unsure: 'Not sure', other_size: 'Other size', na: 'Not applicable', noneed: 'Not needed',
       m_title: 'Emergency contact', emergency_name: 'Contact name', emergency_mobile: 'Contact mobile', emergency_relation: 'Relationship', e_same: 'Must differ from your own number',
-      d_title: 'Documents', d_text: 'All documents are optional. PDF or photo, up to 5 MB.', d_req: 'Required', d_opt: 'Optional', d_have: 'On file',
+      d_title: 'Documents', d_text: 'All documents are optional. PDF or photo, up to 5 MB.', d_req: 'Required', d_opt: 'Optional', d_have: 'On file', of_hint: 'On file: {v} — leave blank if unchanged', of_title: 'Your details on file', of_note: 'Contact details, address and date of birth are partly hidden to protect you.', of_kept: 'unchanged',
       d_pick: 'Choose file or take photo', d_replace: 'Replace', d_up: 'Uploading…', d_done: 'Uploaded', d_err_big: 'File is larger than 5 MB', d_err_type: 'Unsupported format. Use PDF or a photo',
       d_missing: 'Your national ID is required. Upload a photo or PDF to continue.',
       n_title: 'Your notes and review', note: 'Any notes or suggestions for warehouse management?', note_anon: 'Send this note without my name',
@@ -184,6 +184,32 @@ var ENV = "TEST";
   function t(k) { return T[S.lang][k] || k; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function latin(s) { return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }); }
+  function onf(k) { return (S.onfile && S.onfile.masked && S.onfile.masked[k]) || ''; }
+  function hint(k) {
+    if (!onf(k)) return '';
+    var p = t('of_hint').split('{v}');
+    return '<p class="muted" style="margin:6px 0 0">' + esc(p[0]) + '<bdi>' + esc(onf(k)) + '</bdi>' + esc(p[1] || '') + '</p>';
+  }
+  function onfileCard() {
+    var o = (S.onfile && S.onfile.open) || {}, m = (S.onfile && S.onfile.masked) || {}, rows = [];
+    var add = function (k, v) { if (v) rows.push([k, v]); };
+    add('birth', m.birth_date);
+    add('marital_status', o.marital_status && lab(L.marital_status, o.marital_status));
+    add('education', o.education && lab(L.education, o.education));
+    add('specialization', o.specialization);
+    add('mobile', m.mobile); add('mobile_alt', m.mobile_alt); add('email_personal', m.email_personal); add('email_work', m.email_work);
+    add('join_company', o.join_company); add('join_warehouse', o.join_warehouse);
+    add('city', o.city === 'أخرى' ? o.city_other : (o.city && lab(L.city, o.city)));
+    add('district', m.district); add('address_short', m.address_short); add('national_address', m.national_address);
+    add('shirt', o.shirt); add('pants', o.pants); add('shoes_eu', o.shoes_eu); add('training_courses', o.training_courses);
+    add('emergency_name', m.emergency_name); add('emergency_mobile', m.emergency_mobile);
+    add('emergency_relation', o.emergency_relation && lab(L.emergency_relation, o.emergency_relation));
+    var docs = (S.docs || []).filter(function (d) { return d.on_file; }).map(function (d) { return S.lang === 'ar' ? d.ar : d.en; });
+    if (docs.length) rows.push(['d_title', docs.join(S.lang === 'ar' ? '، ' : ', ')]);
+    if (!rows.length) return '';
+    return '<h2 style="margin-top:18px">' + t('of_title') + '</h2><div class="kv">' + rows.map(function (r) {
+      return '<div><span>' + t(r[0]) + '</span><span><bdi>' + esc(r[1]) + '</bdi></span></div>'; }).join('') + '</div><p class="muted">' + t('of_note') + '</p>';
+  }
   function lab(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return S.lang === 'ar' ? list[i][0] : list[i][1]; return v; }
 
   /* ---------------- الاتصال ---------------- */
@@ -205,7 +231,7 @@ var ENV = "TEST";
   /* ---------------- عناصر الإدخال ---------------- */
   function fieldWrap(k, label, inner, opt) {
     return '<div class="field' + (S.errors[k] ? ' bad' : '') + '" id="w_' + k + '"><label class="l" for="i_' + k + '">' + esc(label) +
-      (opt ? ' <span class="opt">' + t('optional') + '</span>' : '') + '</label>' + inner +
+      (opt ? ' <span class="opt">' + t('optional') + '</span>' : '') + '</label>' + inner + hint(k) +
       '<div class="err">' + esc(S.errors[k] || t('req')) + '</div></div>';
   }
   function text(k, opt, type, extra) {
@@ -256,7 +282,7 @@ var ENV = "TEST";
     return '<div class="field' + (S.errors.birth_date ? ' bad' : '') + '"><label class="l">' + t('birth') + '</label>' +
       radios('birth_calendar', [['ميلادي', t('greg')], ['هجري', t('hijri')]], cal) +
       '<div class="row" style="margin-top:8px"><select data-b="0">' + dO + '</select><select data-b="1">' + mO + '</select><select data-b="2">' + yO + '</select></div>' +
-      '<div class="err">' + t('e_birth') + '</div></div>';
+      hint('birth_date') + '<div class="err">' + t('e_birth') + '</div></div>';
   }
   function serviceText() {
     var p = (S.f.join_company || '').split('/');
@@ -291,7 +317,7 @@ var ENV = "TEST";
     },
     status: function () {
       var msg = S.state === 'مُرسل' ? t('s_submitted').replace('{ref}', S.lastRef) : S.state === 'معتمد' ? t('s_approved') : t('s_rejected');
-      return '<h2>' + esc(S.lang === 'ar' ? S.profile.name_ar : (S.profile.name_en || S.profile.name_ar)) + '</h2><div class="info">' + esc(msg) + '</div>' +
+      return '<h2>' + esc(S.lang === 'ar' ? S.profile.name_ar : (S.profile.name_en || S.profile.name_ar)) + '</h2><div class="info">' + esc(msg) + '</div>' + onfileCard() +
         '<div class="nav">' + (S.canSubmit ? '<button class="b" data-go="again">' + t('s_again') + '</button>' : '') +
         '<button class="b sec" data-go="close">' + t('s_close') + '</button></div>';
     },
@@ -346,17 +372,19 @@ var ENV = "TEST";
     },
     notes: function () {
       var f = S.f;
+      var kv = function (k, v) { return v || (onf(k) ? onf(k) + ' (' + t('of_kept') + ')' : ''); };
       var rows = [
-        ['birth', f.birth_date + ' (' + (f.birth_calendar === 'هجري' ? t('hijri') : t('greg')) + ')'],
-        ['mobile', f.mobile], ['email_personal', f.no_email ? t('no_email') : f.email_personal],
-        ['join_company', f.join_company], ['city', f.city === 'أخرى' ? f.city_other : lab(L.city, f.city)], ['district', f.district], ['national_address', f.national_address],
-        ['shirt', f.shirt], ['pants', f.pants], ['shoes_eu', f.shoes_eu], ['emergency_name', f.emergency_name + ' — ' + f.emergency_mobile]
+        ['birth', /\d/.test(f.birth_date || '') ? f.birth_date + ' (' + (f.birth_calendar === 'هجري' ? t('hijri') : t('greg')) + ')' : kv('birth_date', '')],
+        ['mobile', kv('mobile', f.mobile)], ['email_personal', f.no_email ? t('no_email') : kv('email_personal', f.email_personal)],
+        ['join_company', f.join_company], ['city', f.city === 'أخرى' ? f.city_other : lab(L.city, f.city)], ['district', kv('district', f.district)],
+        ['national_address', kv('national_address', f.national_address)],
+        ['shirt', f.shirt], ['pants', f.pants], ['shoes_eu', f.shoes_eu], ['emergency_name', kv('emergency_name', f.emergency_name) + ' — ' + kv('emergency_mobile', f.emergency_mobile)]
       ];
       return '<h2>' + t('n_title') + '</h2>' +
         fieldWrap('note', t('note'), '<textarea id="i_note" data-k="note" maxlength="1000">' + esc(f.note || '') + '</textarea>', true) +
         '<label class="check"><input type="checkbox" id="note_anonymous"' + (f.note_anonymous ? ' checked' : '') + '><span>' + t('note_anon') + '</span></label>' +
         '<h2 style="margin-top:18px">' + t('review') + '</h2><div class="kv">' + rows.map(function (r) {
-          return '<div><span>' + t(r[0]) + '</span><span>' + esc(r[1] || '—') + '</span></div>'; }).join('') + '</div>' +
+          return '<div><span>' + t(r[0]) + '</span><span><bdi>' + esc(r[1] || '—') + '</bdi></span></div>'; }).join('') + '</div>' +
         '<label class="check"><input type="checkbox" id="confirm_send"' + (S.confirmSend ? ' checked' : '') + '><span>' + t('confirm_send') + '</span></label>' +
         (S.msg ? '<div class="warn">' + esc(S.msg) + '</div>' : '');
     },
@@ -393,7 +421,7 @@ var ENV = "TEST";
   /* ---------------- التحقق في الجوال ---------------- */
   function validate(step) {
     var f = S.f, e = {};
-    var need = function (k) { if (!String(f[k] || '').trim()) e[k] = t('req'); };
+    var need = function (k) { if (!String(f[k] || '').trim() && !onf(k)) e[k] = t('req'); };
     var mob = function (k) { if (f[k] && !/^05\d{8}$/.test(f[k])) e[k] = t('e_mobile'); };
     var email = function (k) { if (f[k] && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f[k])) e[k] = t('e_email'); };
     var my = function (k) {
@@ -408,7 +436,8 @@ var ENV = "TEST";
     }
     if (step === 'personal') {
       var b = (f.birth_date || '').split('/');
-      if (b.length !== 3 || !b[0] || !b[1] || !b[2]) e.birth_date = t('e_birth');
+      if (!(f.birth_date || '').replace(/\//g, '') && onf('birth_date')) f.birth_date = '';
+      else if (b.length !== 3 || !b[0] || !b[1] || !b[2]) e.birth_date = t('e_birth');
       else if (f.birth_calendar !== 'هجري' && +b[0] > new Date(+b[2], +b[1], 0).getDate()) e.birth_date = t('e_birth');
       else if (f.birth_calendar === 'هجري' && +b[0] > 30) e.birth_date = t('e_birth');
       need('marital_status'); need('education'); need('mobile'); mob('mobile'); mob('mobile_alt');
@@ -475,11 +504,16 @@ var ENV = "TEST";
     var id = latin(S.f.national_id).replace(/\D/g, '');
     S.f.national_id = id;
     if (!/^[12]\d{9}$/.test(id)) { S.errors = { national_id: t('l_help') }; render(); return; }
+    if (S.who && S.who !== id) { S.f = { national_id: id, birth_calendar: 'ميلادي' }; S.up = {}; S.sizeOther = {}; S.nameOk = ''; S.jobOk = ''; S.resume = null; S.confirmSend = false; S.onfile = null; }
+    S.who = id;
     S.errors = {}; S.msg = ''; S.busy = true; render();
     call({ action: 'login', national_id: id }).then(function (r) {
       S.busy = false;
       if (!r || !r.ok) { S.msg = errText(r && r.code); if (r && r.code === 'CLOSED') S.step = 'closed'; render(); return; }
       S.token = r.token; S.profile = r.profile; S.docs = r.docs || []; S.state = r.state; S.lastRef = r.last_ref; S.canSubmit = r.can_submit;
+      S.onfile = r.onfile || { open: {}, masked: {} };
+      Object.keys(S.onfile.open || {}).forEach(function (k) { if (!S.f[k] || (k === 'birth_calendar' && !S.f.birth_date)) S.f[k] = S.onfile.open[k]; });
+      ['shirt', 'pants', 'shoes_eu'].forEach(function (k) { if (/^آخر: /.test(S.f[k] || '')) S.sizeOther[k] = S.f[k].slice(5); });
       if (S.resume) { S.step = S.resume; S.resume = null; }
       else if (r.state === 'مُرسل' || r.state === 'معتمد') S.step = 'status';
       else if (!r.can_submit) { S.step = 'closed'; S.msg = t('e_limit'); }
@@ -492,6 +526,7 @@ var ENV = "TEST";
     ['birth_date', 'birth_calendar', 'marital_status', 'education', 'specialization', 'mobile', 'mobile_alt', 'email_work', 'join_company', 'join_warehouse',
       'city', 'city_other', 'district', 'address_short', 'national_address', 'training_courses', 'shirt', 'pants', 'shoes_eu',
       'emergency_name', 'emergency_mobile', 'emergency_relation'].forEach(function (k) { out[k] = f[k] || ''; });
+    out.birth_date = /\d/.test(f.birth_date || '') ? f.birth_date : '';
     out.email_personal = f.no_email ? '' : (f.email_personal || '');
     out.no_email = !!f.no_email;
     out.job_confirm = S.jobOk === 'fix' ? 'يحتاج تصحيح' : 'صحيح';
